@@ -15,6 +15,8 @@ from werkzeug.routing import Rule
 import frappe
 import frappe.client
 from frappe import _, get_newargs, is_whitelisted
+from frappe.core.doctype.docfield.docfield import DocField
+from frappe.model.document import Document
 from frappe.core.doctype.server_script.server_script_utils import get_server_script_map
 from frappe.handler import is_valid_http_method, run_server_script, upload_file
 
@@ -67,7 +69,39 @@ def read_doc(doctype: str, name: str):
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
 	doc.apply_fieldlevel_read_permissions()
+
+	if bool(frappe.request.args.get('link_titles')):
+		get_links_titles(doc, appendToResponse=True)
+
 	return doc
+
+
+def get_links_titles(doc, appendToResponse=False):
+	link_fields = doc.meta.get_link_fields()
+	field: DocField
+	link_names = {}
+	link_titles = {}
+	for field in link_fields:
+		val = doc.get_value(field.fieldname)
+		if val is None or val == "":
+			continue
+		link_names[field.options] = val
+
+	table_fields = doc.meta.get_table_fields()
+	for field in table_fields:
+		items: list[Document] = doc.get_value(field.fieldname)
+		if len(items) > 0:
+			for item in items:
+				table_titles = get_links_titles(item, appendToResponse=False)
+				link_titles.update(table_titles)
+	for (doctype, docname) in link_names.items():
+		meta = frappe.get_meta(doctype)
+		if meta.show_title_field_in_link:
+			title = frappe.db.get_value(doctype, docname, meta.title_field)
+			link_titles[doctype + "::" + docname] = title
+	if appendToResponse:
+		frappe.response['_link_titles'] = link_titles
+	return link_titles
 
 
 def document_list(doctype: str):

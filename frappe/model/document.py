@@ -283,8 +283,11 @@ class Document(BaseDocument):
 		self._validate_links()
 		self.check_permission("create")
 		self.run_method("before_insert")
-		self.set_new_name(set_name=set_name, set_child_names=set_child_names)
+		self.set_new_name(set_name=set_name, set_child_names=False)
 		self.set_parent_in_children()
+		if set_child_names:
+			for d in self.get_all_children():
+				set_new_name(d)
 		self.validate_higher_perm_levels()
 
 		self.flags.in_insert = True

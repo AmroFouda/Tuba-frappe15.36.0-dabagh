@@ -71,13 +71,13 @@ frappe.db = {
 			},
 		});
 	},
-	get_doc: function (doctype, name, filters) {
+	get_doc: function (doctype, name, filters, parent) {
 		return new Promise((resolve, reject) => {
 			frappe
 				.call({
 					method: "frappe.client.get",
 					type: "GET",
-					args: { doctype, name, filters },
+					args: { doctype, name, filters, parent },
 					callback: (r) => {
 						frappe.model.sync(r.message);
 						resolve(r.message);

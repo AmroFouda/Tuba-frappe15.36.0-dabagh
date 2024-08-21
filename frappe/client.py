@@ -416,15 +416,19 @@ def is_document_amended(doctype, docname):
 
 
 @frappe.whitelist()
-def validate_link(doctype: str, docname: str, fields=None):
+def validate_link(doctype: str, docname: str, fields=None, parent_doctype=None):
 	if not isinstance(doctype, str):
 		frappe.throw(_("DocType must be a string"))
 
 	if not isinstance(docname, str):
 		frappe.throw(_("Document Name must be a string"))
 
+	# TODO: replace it with more efficient way
+	if parent_doctype is None:
+		parent_doctype = frappe.db.get_value("DocField", {"fieldtype": "Table", "options": doctype}, "parent")
+
 	if doctype != "DocType" and not (
-		frappe.has_permission(doctype, "select") or frappe.has_permission(doctype, "read")
+		frappe.has_permission(doctype, "select", parent_doctype=parent_doctype) or frappe.has_permission(doctype, "read", parent_doctype=parent_doctype)
 	):
 		frappe.throw(
 			_("You do not have Read or Select Permissions for {}").format(frappe.bold(doctype)),
@@ -451,7 +455,7 @@ def validate_link(doctype: str, docname: str, fields=None):
 		return values
 
 	try:
-		values.update(get_value(doctype, fields, docname))
+		values.update(get_value(doctype, fields, docname, parent=parent_doctype))
 	except frappe.PermissionError:
 		frappe.clear_last_message()
 		frappe.msgprint(

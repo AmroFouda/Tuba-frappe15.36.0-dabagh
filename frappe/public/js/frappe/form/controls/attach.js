@@ -83,7 +83,9 @@ frappe.ui.form.ControlAttach = class ControlAttach extends frappe.ui.form.Contro
 		}
 
 		if (this.df.options) {
-			Object.assign(options, this.df.options);
+			var options_ext = null
+			try { options_ext = JSON.parse(this.df.options) } catch(ex) { }
+			if (options_ext) Object.assign(options, options_ext);
 		}
 		this.upload_options = options;
 	}
@@ -120,7 +122,7 @@ frappe.ui.form.ControlAttach = class ControlAttach extends frappe.ui.form.Contro
 		if (this.frm) {
 			await this.parse_validate_and_set_in_model(attachment.file_url);
 			this.frm.attachments.update_attachment(attachment);
-			this.frm.doc.docstatus == 1 ? this.frm.save("Update") : this.frm.save();
+			//this.frm.doc.docstatus == 1 ? this.frm.save("Update") : this.frm.save();
 		}
 		this.set_value(attachment.file_url);
 	}

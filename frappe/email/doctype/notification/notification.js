@@ -68,9 +68,15 @@ frappe.notification = {
 							: null;
 					}
 				});
-			} else if (["WhatsApp", "SMS"].includes(frm.doc.channel)) {
+			}
+			else if (["WhatsApp", "SMS"].includes(frm.doc.channel)) {
 				receiver_fields = $.map(fields, function (d) {
 					return d.options == "Phone" ? get_select_options(d) : null;
+				});
+			}
+			else if (frm.doc.channel === "System Notification") {
+				receiver_fields = $.map(fields, function (d) {
+					return (d.options == "User" && d.fieldtype == "Link") ? get_select_options(d) : null;
 				});
 			}
 

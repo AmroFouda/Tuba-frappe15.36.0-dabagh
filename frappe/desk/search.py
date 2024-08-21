@@ -147,7 +147,8 @@ def search_widget(
 
 		for f in search_fields:
 			fmeta = meta.get_field(f.strip())
-			if not meta.translated_doctype and (f == "name" or (fmeta and fmeta.fieldtype in field_types)):
+			if not meta.translated_doctype and (
+				f == "name" or (fmeta and fmeta.fieldtype in field_types)):
 				or_filters.append([doctype, f.strip(), "like", f"%{txt}%"])
 
 	if meta.get("fields", {"fieldname": "enabled", "fieldtype": "Check"}):
@@ -184,10 +185,10 @@ def search_widget(
 	ignore_permissions = doctype == "DocType" or (
 		cint(ignore_user_permissions)
 		and has_permission(
-			doctype,
-			ptype="select" if frappe.only_has_select_perm(doctype) else "read",
-			parent_doctype=reference_doctype,
-		)
+		doctype,
+		ptype="select" if frappe.only_has_select_perm(doctype) else "read",
+		parent_doctype=reference_doctype,
+	)
 	)
 
 	values = frappe.get_list(
@@ -210,9 +211,9 @@ def search_widget(
 			result
 			for result in values
 			if any(
-				re.search(f"{re.escape(txt)}.*", _(cstr(value)) or "", re.IGNORECASE)
-				for value in (result.values() if as_dict else result)
-			)
+			re.search(f"{re.escape(txt)}.*", _(cstr(value)) or "", re.IGNORECASE)
+			for value in (result.values() if as_dict else result)
+		)
 		)
 
 	# Sorting the values array so that relevant results always come first
@@ -252,7 +253,8 @@ def get_std_fields_list(meta, key):
 def build_for_autosuggest(res: list[tuple], doctype: str) -> list[LinkSearchResults]:
 	def to_string(parts):
 		return ", ".join(
-			unique(_(cstr(part)) if meta.translated_doctype else cstr(part) for part in parts if part)
+			unique(
+				_(cstr(part)) if meta.translated_doctype else cstr(part) for part in parts if part)
 		)
 
 	results = []
@@ -320,7 +322,8 @@ def get_users_for_mentions():
 
 
 def get_user_groups():
-	return frappe.get_all("User Group", fields=["name as id", "name as value"], update={"is_group": True})
+	return frappe.get_all("User Group", fields=["name as id", "name as value"],
+						  update={"is_group": True})
 
 
 @frappe.whitelist()
@@ -331,3 +334,12 @@ def get_link_title(doctype, docname):
 		return frappe.db.get_value(doctype, docname, meta.title_field)
 
 	return docname
+
+
+@frappe.whitelist()
+def get_links_titles():
+	titles = {}
+	for (k, v) in frappe.form_dict.items():
+		title = get_link_title(k, v)
+		titles[v] = title
+	return titles

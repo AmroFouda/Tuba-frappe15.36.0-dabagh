@@ -1,9 +1,12 @@
 import ast
+import collections
 import copy
+import functools
 import inspect
 import io
 import json
 import mimetypes
+import operator
 import types
 from contextlib import contextmanager
 from functools import lru_cache
@@ -13,6 +16,7 @@ from RestrictedPython import PrintCollector, compile_restricted, safe_globals
 from RestrictedPython.transformer import RestrictingNodeTransformer
 
 import frappe
+import frappe.auth
 import frappe.exceptions
 import frappe.integrations.utils
 import frappe.utils
@@ -26,6 +30,7 @@ from frappe.model.mapper import get_mapped_doc
 from frappe.model.rename_doc import rename_doc
 from frappe.modules import scrub
 from frappe.utils.background_jobs import enqueue, get_jobs
+import frappe.utils.password
 from frappe.website.utils import get_next_link, get_toc
 from frappe.www.printview import get_visible_columns
 
@@ -188,6 +193,9 @@ def get_safe_globals():
 		_dict=frappe._dict,
 		args=form_dict,
 		frappe=NamespaceDict(
+			loginManager=frappe.auth.LoginManager,
+			get_decrypted_password=frappe.utils.password.get_decrypted_password,
+			set_encrypted_password=frappe.utils.password.set_encrypted_password,
 			call=call_whitelisted_function,
 			flags=frappe._dict(),
 			format=frappe.format_value,
@@ -276,10 +284,18 @@ def get_safe_globals():
 		run_script=run_script,
 		is_job_queued=is_job_queued,
 		get_visible_columns=get_visible_columns,
+		op=NamespaceDict(),
+		collections=NamespaceDict(),
 	)
 
 	add_module_properties(
-		frappe.exceptions, out.frappe, lambda obj: inspect.isclass(obj) and issubclass(obj, Exception)
+		frappe.exceptions, out.frappe, lambda key, obj: inspect.isclass(obj) and issubclass(obj, Exception)
+	)
+	add_module_properties(
+		operator, out.op, lambda key, obj: key in operator.__all__
+	)
+	add_module_properties(
+		collections, out.collections, lambda key, obj: key in collections.__all__
 	)
 
 	if frappe.response:
@@ -392,6 +408,19 @@ def get_python_builtins():
 		"sorted": sorted,
 		"sum": sum,
 		"tuple": tuple,
+		"map": map,
+		"filter": filter,
+		"slice": slice,
+		"type": type,
+		"zip": zip,
+		"next": next,
+		"iter": iter,
+		"aiter": aiter,
+		"ascii": ascii,
+		"bin": bin,
+		"oct": oct,
+		"round": round,
+		"reduce": functools.reduce,
 	}
 
 
@@ -528,7 +557,7 @@ def add_module_properties(module, data, filter_method):
 			# ignore
 			continue
 
-		if filter_method(obj):
+		if filter_method(key, obj):
 			# only allow functions
 			data[key] = obj
 

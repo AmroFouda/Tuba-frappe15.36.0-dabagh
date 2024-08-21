@@ -618,7 +618,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 
 		return this.validate_link_and_fetch(value);
 	}
-	validate_link_and_fetch(value) {
+	validate_link_and_fetch(value, skip_dirty_trigger = false) {
 		const options = this.get_options();
 		if (!options) {
 			return;
@@ -642,7 +642,8 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 					this.docname,
 					target_field,
 					field_value,
-					this.df.fieldtype
+					this.df.fieldtype,
+					skip_dirty_trigger
 				);
 			}
 		};

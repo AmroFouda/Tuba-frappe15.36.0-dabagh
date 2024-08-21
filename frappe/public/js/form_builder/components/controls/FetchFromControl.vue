@@ -56,6 +56,13 @@ let field_df = computedAsync(async () => {
 			value: df.fieldname,
 		}));
 
+	if (frappe.get_doc("DocType", doctype_name).istable) {
+		fields.unshift({
+			label: `* parent`,
+			value: 'parent',
+		});
+	}
+
 	df.options = df.options.concat(fields);
 	return df;
 }, {});
