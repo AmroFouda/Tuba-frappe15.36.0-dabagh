@@ -12,7 +12,7 @@ function authenticate_with_frappe(socket, next) {
 	let namespace = socket.nsp.name;
 	namespace = namespace.slice(1, namespace.length); // remove leading `/`
 
-	if (namespace != get_site_name(socket)) {
+	if (!fs.existsSync(path.resolve(bench_path, `sites/${namespace}/site_config.json`))) {
 		next(new Error("Invalid namespace"));
 	}
 
@@ -48,7 +48,7 @@ function authenticate_with_frappe(socket, next) {
 		return;
 	}
 	const nginx_port = site_conf && site_conf.nginx_port ? ":" + site_conf.nginx_port : '';
-	const url_req = `${originURL.protocol}//${host}${nginx_port}/api/method/frappe.realtime.get_user_info`; //get_url(socket, "/api/method/frappe.realtime.get_user_info");
+	const url_req = `${originURL.protocol}//${host}${nginx_port}/api/method/frappe.realtime.get_user_info`;
 	let auth_req = request.get(url_req);
 	if (cookies.sid) {
 		auth_req = auth_req.query({ sid: cookies.sid });
