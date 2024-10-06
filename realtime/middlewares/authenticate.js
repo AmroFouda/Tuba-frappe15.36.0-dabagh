@@ -1,9 +1,12 @@
 const cookie = require("cookie");
+const fs = require("fs");
+const path = require("path");
 const request = require("superagent");
 const { get_url } = require("../utils");
 
 const { get_conf } = require("../../node_utils");
 const conf = get_conf();
+const bench_path = path.resolve(__dirname, "..", "..", "..", "..");
 
 function authenticate_with_frappe(socket, next) {
 	let namespace = socket.nsp.name;
@@ -13,7 +16,21 @@ function authenticate_with_frappe(socket, next) {
 		next(new Error("Invalid namespace"));
 	}
 
-	if (get_hostname(socket.request.headers.host) != get_hostname(socket.request.headers.origin)) {
+	const originURL = new URL(socket.request.headers.origin);
+	const host = get_hostname(socket.request.headers.host);
+	const origin = get_hostname(socket.request.headers.origin);
+	const site_conf = read_config(`sites/${host}/site_config.json`);
+	var cors_allowed = false;
+	if (site_conf && site_conf.allow_cors) {
+		const cors_conf = site_conf.allow_cors;
+		if (typeof(cors_conf) == 'string') {
+			cors_allowed = (cors_conf == '*');
+		} else if (Array.isArray(cors_conf)) {
+			cors_allowed = cors_conf.includes(originURL.host);
+		}
+	}
+
+	if (host != origin && !cors_allowed) {
 		next(new Error("Invalid origin"));
 		return;
 	}
@@ -30,8 +47,9 @@ function authenticate_with_frappe(socket, next) {
 		next(new Error("No authentication method used. Use cookie or authorization header."));
 		return;
 	}
-
-	let auth_req = request.get(get_url(socket, "/api/method/frappe.realtime.get_user_info"));
+	const nginx_port = site_conf && site_conf.nginx_port ? ":" + site_conf.nginx_port : '';
+	const url_req = `${originURL.protocol}//${host}${nginx_port}/api/method/frappe.realtime.get_user_info`; //get_url(socket, "/api/method/frappe.realtime.get_user_info");
+	let auth_req = request.get(url_req);
 	if (cookies.sid) {
 		auth_req = auth_req.query({ sid: cookies.sid });
 	} else {
@@ -77,5 +95,20 @@ function get_hostname(url) {
 	}
 	return url.match(/:/g) ? url.slice(0, url.indexOf(":")) : url;
 }
+
+function read_config(file_path) {
+	var site_conf = {};
+	const full_path = path.resolve(bench_path, file_path);
+
+	if (fs.existsSync(full_path)) {
+		var bench_config = JSON.parse(fs.readFileSync(full_path));
+		for (var key in bench_config) {
+			if (bench_config[key]) {
+				site_conf[key] = bench_config[key];
+			}
+		}
+	}
+	return site_conf;
+};
 
 module.exports = authenticate_with_frappe;
