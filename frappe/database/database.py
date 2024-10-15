@@ -1181,7 +1181,7 @@ class Database:
 			columns = (
 				frappe.qb.from_(information_schema.columns)
 				.select(information_schema.columns.column_name)
-				.where(information_schema.columns.table_schema == self.cur_db_name)
+				.where(information_schema.columns.table_schema == self.user)
 				.where(information_schema.columns.table_name == table)
 				.run(pluck=True)
 			)
