@@ -299,6 +299,7 @@ def parse_naming_series(
 	doctype=None,
 	doc: Optional["Document"] = None,
 	number_generator: Callable[[str, int], str] | None = None,
+	autoname: str | None = None,
 ) -> str:
 	"""Parse the naming series and get next name.
 
@@ -326,7 +327,7 @@ def parse_naming_series(
 		if e.startswith("#"):
 			if not series_set:
 				digits = len(e)
-				part = number_generator(name, digits)
+				part = number_generator(name or autoname, digits)
 				series_set = True
 		elif e == "YY":
 			part = today.strftime("%y")
@@ -562,7 +563,7 @@ def _format_autoname(autoname: str, doc):
 
 	def get_param_value_for_match(match):
 		param = match.group()
-		return parse_naming_series([param[1:-1]], doc=doc)
+		return parse_naming_series([param[1:-1]], doc=doc, autoname=autoname_value)
 
 	# Replace braced params with their parsed value
 	name = BRACED_PARAMS_PATTERN.sub(get_param_value_for_match, autoname_value)
