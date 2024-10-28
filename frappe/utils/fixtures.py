@@ -70,9 +70,11 @@ def export_fixtures(app=None):
 		for fixture in frappe.get_hooks("fixtures", app_name=app):
 			filters = None
 			or_filters = None
+			order_by = None
 			if isinstance(fixture, dict):
 				filters = fixture.get("filters")
 				or_filters = fixture.get("or_filters")
+				order_by = fixture.get("order_by") or "idx asc, creation asc"
 				fixture = fixture.get("doctype") or fixture.get("dt")
 			print(f"Exporting {fixture} app {app} filters {(filters if filters else or_filters)}")
 			if not os.path.exists(frappe.get_app_path(app, "fixtures")):
@@ -83,5 +85,5 @@ def export_fixtures(app=None):
 				frappe.get_app_path(app, "fixtures", frappe.scrub(fixture) + ".json"),
 				filters=filters,
 				or_filters=or_filters,
-				order_by="idx asc, creation asc",
+				order_by=order_by or "idx asc, creation asc",
 			)
