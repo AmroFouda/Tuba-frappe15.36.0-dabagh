@@ -921,7 +921,8 @@ class Document(BaseDocument):
 		if self.flags.ignore_links or self._action == "cancel":
 			return
 
-		self.run_method("before_validate_links")
+		if self._action in ("save", "submit"):
+			self.run_method("before_validate_links")
 
 		invalid_links, cancelled_links = self.get_invalid_links()
 

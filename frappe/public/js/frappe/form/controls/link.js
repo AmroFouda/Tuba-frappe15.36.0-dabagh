@@ -593,6 +593,7 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 	}
 
 	parse_filters(link_filters) {
+		// debugger;
 		let filters = {};
 		link_filters.forEach((filter) => {
 			let [_, fieldname, operator, value] = filter;
@@ -610,13 +611,13 @@ frappe.ui.form.ControlLink = class ControlLink extends frappe.ui.form.ControlDat
 		return filters;
 	}
 
-	validate(value) {
+	validate(value, skip_dirty_trigger = false) {
 		// validate the value just entered
 		if (this._validated || this.df.options == "[Select]" || this.df.ignore_link_validation) {
 			return value;
 		}
 
-		return this.validate_link_and_fetch(value);
+		return this.validate_link_and_fetch(value, skip_dirty_trigger);
 	}
 	validate_link_and_fetch(value, skip_dirty_trigger = false) {
 		const options = this.get_options();

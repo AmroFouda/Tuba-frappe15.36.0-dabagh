@@ -295,7 +295,7 @@ frappe.ui.form.Form = class FrappeForm {
 					field &&
 						["Link", "Dynamic Link"].includes(field.df.fieldtype) &&
 						field.validate &&
-						field.validate(value);
+						field.validate(value, skip_dirty_trigger);
 
 					me.layout.refresh_dependency();
 					me.layout.refresh_sections();

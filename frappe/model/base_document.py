@@ -359,7 +359,7 @@ class BaseDocument:
 
 			if df:
 				if is_virtual_field:
-					if ignore_virtual or fieldname not in self.permitted_fieldnames:
+					if ignore_virtual or fieldname not in self.permitted_fieldnames or df.fieldtype == 'Link':
 						continue
 
 					if (prop := getattr(type(self), fieldname, None)) and is_a_property(prop):
